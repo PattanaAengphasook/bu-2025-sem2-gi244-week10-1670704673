@@ -5,6 +5,7 @@ public class PlayerController : MonoBehaviour
 {
     public float jumpForce;
     public float gravityModifier;
+    public float hp = 3;
     public ParticleSystem explosionParticle;
     public ParticleSystem dirtParticle;
 
@@ -13,7 +14,11 @@ public class PlayerController : MonoBehaviour
 
     private Rigidbody rb;
     private InputAction jumpAction;
+    private int jumpCount = 2;
+    private int currentJumpCount = 0;
     private bool isOnGround = true;
+
+    public bool isDashing = false;
 
     private Animator playerAnim;
     private AudioSource playerAudio;
@@ -40,13 +45,23 @@ public class PlayerController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        if (jumpAction.triggered && isOnGround && !gameOver)
+        if (jumpAction.triggered && isOnGround && !gameOver && currentJumpCount < jumpCount)
         {
             rb.AddForce(jumpForce * Vector3.up, ForceMode.Impulse);
-            isOnGround = false;
             playerAnim.SetTrigger("Jump_trig");
             dirtParticle.Stop();
             playerAudio.PlayOneShot(jumpSfx);
+            currentJumpCount++;
+            if (currentJumpCount == jumpCount && !gameOver)
+            {
+                isOnGround = false;
+                currentJumpCount = 0;
+            }
+        }
+
+        if (Keyboard.current != null)
+        {
+            isDashing = Keyboard.current.shiftKey.isPressed;
         }
     }
 
@@ -59,13 +74,20 @@ public class PlayerController : MonoBehaviour
         }
         else if (collision.gameObject.CompareTag("Obstacle"))
         {
-            Debug.Log("Game Over!");
-            gameOver = true;
-            playerAnim.SetBool("Death_b", true);
-            playerAnim.SetInteger("DeathType_int", 1);
-            explosionParticle.Play();
-            dirtParticle.Stop();
-            playerAudio.PlayOneShot(crashSfx);
+            hp--;
+            if (hp <= 0)
+            {
+                Debug.Log("Game Over!");
+                gameOver = true;
+                playerAnim.SetBool("Death_b", true);
+                playerAnim.SetInteger("DeathType_int", 1);
+            }
+            else
+            {
+                explosionParticle.Play();
+                dirtParticle.Stop();
+                playerAudio.PlayOneShot(crashSfx);
+            }
         }
     }
 
